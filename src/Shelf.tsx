@@ -47,7 +47,7 @@ export function Shelf({ books, loading }: { books: Book[]; loading: boolean }) {
   return (
     <main className="screen shelf">
       <header>
-        <h1 className={finding ? 'while-finding' : ''}>Bookshelf</h1>
+        <h1 className={finding ? 'while-finding' : ''}>{import.meta.env.VITE_APP_NAME}</h1>
         {!empty && (
           <>
             <label className={`find ${finding ? 'open' : ''}`}>

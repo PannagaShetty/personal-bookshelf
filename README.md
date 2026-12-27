@@ -29,9 +29,22 @@ npx wrangler secret put PASSCODE   # choose the reader's passcode; say yes to cr
 npm run deploy
 ```
 
-The first deploy creates the database, writes its ID into `wrangler.jsonc` (commit that change), sets up the tables and prints the address, such as `https://personal-bookshelf.<your-name>.workers.dev`. To publish later changes, run `npm run deploy` again.
+If this is your own copy of the project, first delete both `database_id` entries from `wrangler.jsonc`; they point at the original's databases. The first deploy then creates yours and writes its ID there (commit that change).
+
+The deploy also sets up the tables and prints the address, such as `https://personal-bookshelf.<your-name>.workers.dev`. To publish later changes, run `npm run deploy` again.
 
 **Choosing a passcode:** use at least 6 characters; three or four random words is better. Ten wrong tries lock that address out for 15 minutes. Running `npx wrangler secret put PASSCODE` again changes it and signs out every device.
+
+## Try changes on staging first
+
+Staging is a second copy with its own address, database and passcode. It's called **Test shelf**, and nothing done there reaches the reader's books.
+
+```sh
+npm run deploy:staging   # try it on the staging address
+npm run deploy           # happy with it? now update the real one
+```
+
+The staging passcode is in `.dev.vars.staging`, which is never committed. On a new computer, create that file with one line: `PASSCODE="your-test-passcode"`.
 
 ## Install it on a phone or tablet
 

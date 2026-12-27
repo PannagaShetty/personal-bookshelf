@@ -20,7 +20,7 @@ export function Passcode() {
         try { await api.login(passcode); await library.refresh() } catch (err) { setProblem((err as Error).message) }
         setBusy(false)
       }}>
-        <h1>Bookshelf</h1>
+        <h1>{import.meta.env.VITE_APP_NAME}</h1>
         <div className="field"><label htmlFor="passcode">Passcode</label><input id="passcode" type="password" autoComplete="current-password" autoCapitalize="none" value={passcode} onChange={(e) => { setPasscode(e.target.value); setProblem(null) }} /></div>
         {problem && <p role="alert">{problem}</p>}
         <button type="submit" className="big main" disabled={busy}><Icon name="book" />Open my shelf</button>
