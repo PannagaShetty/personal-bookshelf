@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "personal-bookshelf",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // No database_id: the first deploy creates the database and fills it in here.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "personal-bookshelf", "migrations_dir": "migrations" }
+  ],
+  "secrets": { "required": ["PASSCODE"] },
+  "observability": { "enabled": true }
+}

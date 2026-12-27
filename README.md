@@ -1,0 +1,66 @@
+# Bookshelf
+
+A personal bookshelf for one reader: books being read, a wishlist, and books finished. It's a website made for phones and tablets that installs to the home screen and opens offline.
+
+- Search by title, author or ISBN, using [Open Library](https://openlibrary.org)
+- Track pages, pause, finish and read again
+- Press and hold a book to edit or delete it
+- Private behind one passcode
+- Runs on Cloudflare's free plan (Workers and D1)
+
+## Run it on your computer
+
+You need Node 22.18 or newer.
+
+```sh
+npm install
+cp .dev.vars.example .dev.vars   # the local passcode is in here
+npm run dev
+```
+
+## Put it online
+
+You need a free Cloudflare account. Do this once:
+
+```sh
+npx wrangler login
+npx wrangler secret put PASSCODE   # choose the reader's passcode; say yes to creating the Worker
+npm run deploy
+```
+
+The first deploy creates the database, writes its ID into `wrangler.jsonc` (commit that change), sets up the tables and prints the address, such as `https://personal-bookshelf.<your-name>.workers.dev`. To publish later changes, run `npm run deploy` again.
+
+**Choosing a passcode:** use at least 6 characters; three or four random words is better. Ten wrong tries lock that address out for 15 minutes. Running `npx wrangler secret put PASSCODE` again changes it and signs out every device.
+
+## Install it on a phone or tablet
+
+- **iPhone or iPad:** open the address in Safari, tap Share, then **Add to Home Screen**.
+- **Android:** open it in Chrome, tap the menu, then **Install app** or **Add to Home screen**.
+
+## Back up the books
+
+```sh
+npx wrangler d1 export DB --remote --output backup.sql
+```
+
+Cloudflare also keeps 7 days of history on the free plan (`npx wrangler d1 time-travel`). Deleted books stay in the database for 30 days.
+
+## How it's built
+
+| Folder | What's inside |
+| --- | --- |
+| `src/` | The app (React) |
+| `worker/` | The API: sign-in, books and covers (Hono) |
+| `shared/` | Rules both sides use, such as what finishing a book changes |
+| `migrations/` | Database tables |
+| `test/`, `e2e/` | API tests, and browser tests on Chrome and Safari engines |
+| `design/` | The original design prototype |
+
+Searches go straight from the phone to Open Library. When a book is added, its cover is copied into the database, so the shelf stays fast and works offline.
+
+```sh
+npm test          # rules and API
+npm run test:e2e  # the whole app in real browsers (first run: npx playwright install)
+```
+
+Book data and covers come from Open Library; covers belong to their publishers.

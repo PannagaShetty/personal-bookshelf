@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marigold, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+input::placeholder{color:inherit;opacity:.85}
+button:focus-visible,label:focus-within{outline:3px solid currentColor;outline-offset:2px}
+input:focus{outline:none}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; height: 100vh; overflow: hidden; background: #F7B733; color: #33160A; font-family: Gabarito, 'Avenir Next', sans-serif">
+<main style="height: 100%; box-sizing: border-box; overflow-y: auto; padding: 20px 18px 110px">
+<header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 22px"><h1 style="margin: 0; font-size: 38px; line-height: 0.98; font-weight: 800; letter-spacing: -0.02em">{{ listName }}</h1><span style="font-size: 38px; line-height: 0.98; font-weight: 800; color: #A8321A">{{ listCount }}</span></header>
+<label style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 22px; background: #FFD574; color: #33160A; margin-bottom: 22px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"></circle><path d="M12.2 12.2 16 16"></path></svg><input id="find" type="search" aria-label="Find a book on your shelf" placeholder="Find a book" value="{{ q }}" onChange="{{ type }}" style="flex: 1; min-width: 0; width: 100%; border: 0; background: none; color: inherit; font: inherit; font-size: 16px"></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; align-items: start"><sc-for list="{{ list }}" as="b" hint-placeholder-count="6"><button type="button" aria-label="{{ b.label }}" onClick="{{ b.open }}" style="border: 0; padding: 0; background: none; cursor: pointer; color: inherit; font: inherit; text-align: left; display: block; width: 100%"><img src="{{ b.src }}" alt="{{ b.alt }}" style="display: block; width: 100%; height: auto; aspect-ratio: {{ b.ratio }}; border-radius: 10px; box-shadow: 0 6px 0 rgba(122, 62, 0, 0.28)"><span style="display: block; margin-top: 16px; font-size: 17px; line-height: 1.2; font-weight: 700">{{ b.title }}</span><span style="display: block; margin-top: 3px; font-size: 14px; line-height: 1.35">{{ b.line }}</span><sc-if value="{{ b.isReading }}" hint-placeholder-val="{{ false }}"><span style="display: block; margin-top: 8px; height: 8px; border-radius: 4px; background: #D8941B; overflow: hidden"><span style="display: block; height: 8px; width: {{ b.bar }}; background: #33160A"></span></span></sc-if></button></sc-for></div><sc-if value="{{ noList }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 24px 0; font-size: 16px; color: #33160A">No books here.</p></sc-if>
+</main>
+<nav aria-label="Shelves" style="position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: 354px; max-width: calc(100% - 28px); box-sizing: border-box; padding: 6px; border-radius: 32px; background: #33160A; display: flex; gap: 4px"><sc-for list="{{ tabs }}" as="m" hint-placeholder-count="3"><button type="button" aria-pressed="{{ m.on }}" onClick="{{ m.go }}" style="flex: 1 1 auto; min-height: 50px; padding: 0 12px; border: 0; border-radius: 26px; background: {{ m.bg }}; color: {{ m.fg }}; font: inherit; font-size: 16px; font-weight: 700; white-space: nowrap; cursor: pointer">{{ m.name }}</button></sc-for></nav>
+<sc-if value="{{ isOpen }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="Close book" onClick="{{ close }}" style="position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: rgba(20, 6, 8, 0.55); cursor: pointer"></button>
+<section aria-label="Book details" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; box-sizing: border-box; padding: 24px 20px 32px; background: #FFF0CC; color: #33160A; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; gap: 18px; align-items: flex-end">
+<img src="{{ o.src }}" alt="{{ o.alt }}" style="display: block; width: 116px; height: auto; aspect-ratio: {{ o.ratio }}; border-radius: 3px; box-shadow: 0 10px 20px rgba(20, 6, 8, 0.35)">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-family: inherit; font-size: 25px; line-height: 1.12; text-wrap: balance">{{ o.title }}</h2><p style="margin: 0; font-size: 16px">{{ o.author }}</p><p style="margin: 0; font-size: 14px; color: #75491F">{{ o.pages }} pages. {{ o.line }}</p></div>
+</div>
+<sc-if value="{{ o.isReading }}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 14px">
+<button type="button" aria-label="Back 10 pages" onClick="{{ less }}" style="width: 48px; height: 48px; border: 0; border-radius: 24px; background: #F5D48D; color: #33160A; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">−10</button>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 15px; text-align: center">{{ o.place }}</span><div style="height: 8px; border-radius: 4px; background: #F5D48D; overflow: hidden"><div style="height: 8px; width: {{ o.bar }}; background: #A8321A"></div></div></div>
+<button type="button" aria-label="Forward 10 pages" onClick="{{ more }}" style="width: 48px; height: 48px; border: 0; border-radius: 24px; background: #A8321A; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">+10</button></div></sc-if>
+<div style="display: flex; gap: 8px"><sc-for list="{{ moves }}" as="m" hint-placeholder-count="3"><button type="button" aria-pressed="{{ m.on }}" onClick="{{ m.go }}" style="flex: 1 1 auto; min-height: 48px; padding: 0 10px; border: 0; border-radius: 12px; background: {{ m.bg }}; color: {{ m.fg }}; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{ m.name }}</button></sc-for></div>
+<button type="button" onClick="{{ close }}" style="min-height: 44px; border: 0; background: none; color: #33160A; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Done</button>
+</section></sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const BOOKS = [{"id": "piranesi", "title": "Piranesi", "author": "Susanna Clarke", "pages": 272, "shelf": "reading", "page": 148, "note": "Started 12 December", "w": 353, "h": 500, "src": "/_blob/a461b6727977541500858abf29e8bc8e"}, {"id": "pachinko", "title": "Pachinko", "author": "Min Jin Lee", "pages": 560, "shelf": "reading", "page": 96, "note": "Started 20 December", "w": 333, "h": 500, "src": "/_blob/7a57af0ddd70f7a45e4065e99e03945a"}, {"id": "tomorrow", "title": "Tomorrow, and Tomorrow, and Tomorrow", "author": "Gabrielle Zevin", "pages": 418, "shelf": "want", "page": 0, "note": "Added in December", "w": 331, "h": 500, "src": "/_blob/77ad763dce5cc8a2b631bfa35e0f80f4"}, {"id": "dune", "title": "Dune", "author": "Frank Herbert", "pages": 604, "shelf": "want", "page": 0, "note": "Added in November", "w": 317, "h": 500, "src": "/_blob/88dfe11f35e5a7131dc8aebf0eb1fc4d"}, {"id": "midnight", "title": "Midnight’s Children", "author": "Salman Rushdie", "pages": 580, "shelf": "want", "page": 0, "note": "Added in November", "w": 322, "h": 500, "src": "/_blob/ff1a8aaa11d1c24d13972d73f3f5bdef"}, {"id": "thinking", "title": "Thinking, Fast and Slow", "author": "Daniel Kahneman", "pages": 528, "shelf": "want", "page": 0, "note": "Added in October", "w": 386, "h": 500, "src": "/_blob/3dd5f9c78dcea75f744b5760614e211c"}, {"id": "stoner", "title": "Stoner", "author": "John Williams", "pages": 293, "shelf": "want", "page": 0, "note": "Added in October", "w": 305, "h": 500, "src": "/_blob/a6ac9a55952dbad25c61939a9be5dcdb"}, {"id": "shoedog", "title": "Shoe Dog", "author": "Phil Knight", "pages": 376, "shelf": "want", "page": 0, "note": "Added in August", "w": 331, "h": 500, "src": "/_blob/23717f4f6bd71f64c54666f384aa4b26"}, {"id": "godsmall", "title": "The God of Small Things", "author": "Arundhati Roy", "pages": 356, "shelf": "read", "page": 356, "note": "Finished in December", "w": 345, "h": 500, "src": "/_blob/612e4c56dba774ccf07381201953f86e"}, {"id": "hailmary", "title": "Project Hail Mary", "author": "Andy Weir", "pages": 496, "shelf": "read", "page": 496, "note": "Finished in October", "w": 325, "h": 500, "src": "/_blob/64b9f80fc28ac11c95516576192f1927"}, {"id": "alchemist", "title": "The Alchemist", "author": "Paulo Coelho", "pages": 197, "shelf": "read", "page": 197, "note": "Finished in September", "w": 192, "h": 291, "src": "/_blob/9004824807450fd1bbad5315885b3053"}, {"id": "malgudi", "title": "Malgudi Days", "author": "R. K. Narayan", "pages": 246, "shelf": "read", "page": 246, "note": "Finished in July", "w": 306, "h": 500, "src": "/_blob/f19cf27bd7440f55d4c652beacba8952"}, {"id": "sapiens", "title": "Sapiens", "author": "Yuval Noah Harari", "pages": 456, "shelf": "read", "page": 456, "note": "Finished in May", "w": 326, "h": 500, "src": "/_blob/b3fbd7d22fe53c0dcc01ae81a36f06ea"}, {"id": "atomic", "title": "Atomic Habits", "author": "James Clear", "pages": 323, "shelf": "read", "page": 323, "note": "Finished in February", "w": 369, "h": 500, "src": "/_blob/57c13fa0dd1123a3390f899dd28d79c6"}];
+const NAMES = { reading: 'Reading', want: 'Want to read', read: 'Read' };
+class Component extends DCLogic {
+  state = { shelf: 'read', open: null, q: '', at: {}, page: {} };
+  renderVals() {
+    const T = {"on": "#A8321A", "off": "#F5D48D", "onInk": "#FFFFFF", "offInk": "#33160A"}, s = this.state;
+    const all = BOOKS.map((b) => {
+      const shelf = s.at[b.id] || b.shelf;
+      const page = shelf === 'read' ? b.pages : shelf === 'want' ? 0 : (s.page[b.id] ?? b.page);
+      const pct = Math.round(page / b.pages * 100);
+      return { ...b, shelf, page, pct, bar: pct + '%', ratio: b.w + ' / ' + b.h, alt: 'Cover of ' + b.title,
+        label: 'Open ' + b.title, place: 'Page ' + page + ' of ' + b.pages, isReading: shelf === 'reading',
+        line: b.shelf === shelf ? b.note : 'Moved just now', open: () => this.setState({ open: b.id }) };
+    });
+    const q = s.q.trim().toLowerCase();
+    const hit = all.filter((b) => (b.title + ' ' + b.author).toLowerCase().includes(q));
+    const by = (k) => hit.filter((b) => b.shelf === k);
+    const o = all.find((b) => b.id === s.open);
+    const step = (n) => () => this.setState({ page: { ...s.page, [o.id]: Math.max(0, Math.min(o.pages, o.page + n)) } });
+    const keys = ['reading', 'want', 'read'];
+    const tab = (k, on) => ({ k, name: NAMES[k], n: by(k).length, on, bg: on ? T.on : T.off, fg: on ? T.onInk : T.offInk });
+    return {
+      reading: by('reading'), want: by('want'), read: by('read'), list: by(s.shelf), listName: NAMES[s.shelf], listCount: by(s.shelf).length,
+      noReading: !by('reading').length, noWant: !by('want').length, noRead: !by('read').length, hasReading: !!by('reading').length, noList: !by(s.shelf).length,
+      nReading: by('reading').length, nWant: by('want').length, nRead: by('read').length, total: all.length,
+      tabs: keys.map((k) => ({ ...tab(k, s.shelf === k), bg: s.shelf === k ? '#F7B733' : 'transparent', fg: s.shelf === k ? '#33160A' : '#FFE3A3', go: () => this.setState({ shelf: k }) })),
+      q: s.q, type: (e) => this.setState({ q: e.target.value }),
+      isOpen: !!o, o: o || {}, close: () => this.setState({ open: null }),
+      moves: o ? keys.map((k) => ({ ...tab(k, o.shelf === k), go: () => this.setState({ at: { ...s.at, [o.id]: k } }) })) : [],
+      less: o ? step(-10) : null, more: o ? step(10) : null,
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,304 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-27T06:00:00Z"
+ },
+ "title": "Bookshelf designs",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Ledges, phone",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Ledges-tablet.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 834,
+   "h": 1112,
+   "title": "Ledges, tablet",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Bedside-phone.dc.html": {
+   "x": 1544,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Bedside, phone",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Bedside-tablet.dc.html": {
+   "x": 2014,
+   "y": 0,
+   "w": 834,
+   "h": 1112,
+   "title": "Bedside, tablet",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Marigold-phone.dc.html": {
+   "x": 3088,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Marigold, phone",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Marigold-tablet.dc.html": {
+   "x": 3558,
+   "y": 0,
+   "w": 834,
+   "h": 1112,
+   "title": "Marigold, tablet",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Add-search-phone.dc.html": {
+   "x": 0,
+   "y": 1780,
+   "w": 390,
+   "h": 844,
+   "title": "1. Search",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Add-choose-phone.dc.html": {
+   "x": 470,
+   "y": 1780,
+   "w": 390,
+   "h": 844,
+   "title": "2. Add the book",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Add-done-phone.dc.html": {
+   "x": 940,
+   "y": 1780,
+   "w": 390,
+   "h": 844,
+   "title": "3. Added",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Add-by-hand-phone.dc.html": {
+   "x": 1410,
+   "y": 1780,
+   "w": 390,
+   "h": 844,
+   "title": "Or add by hand",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Add-search-tablet.dc.html": {
+   "x": 1880,
+   "y": 1780,
+   "w": 834,
+   "h": 1112,
+   "title": "Search, tablet",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Track-phone.dc.html": {
+   "x": 0,
+   "y": 3240,
+   "w": 390,
+   "h": 844,
+   "title": "Update your page",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Track-paused-phone.dc.html": {
+   "x": 470,
+   "y": 3240,
+   "w": 390,
+   "h": 844,
+   "title": "After Pause Reading",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Track-resume-phone.dc.html": {
+   "x": 940,
+   "y": 3240,
+   "w": 390,
+   "h": 844,
+   "title": "Opening a paused book",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Track-finished-phone.dc.html": {
+   "x": 1410,
+   "y": 3240,
+   "w": 390,
+   "h": 844,
+   "title": "After Finish Reading",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Track-tablet.dc.html": {
+   "x": 1880,
+   "y": 3240,
+   "w": 834,
+   "h": 1112,
+   "title": "Update your page, tablet",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Sheet-wishlist-phone.dc.html": {
+   "x": 0,
+   "y": 4700,
+   "w": 390,
+   "h": 844,
+   "title": "Wishlist book",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Sheet-read-phone.dc.html": {
+   "x": 470,
+   "y": 4700,
+   "w": 390,
+   "h": 844,
+   "title": "Finished book",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Hold-menu-phone.dc.html": {
+   "x": 0,
+   "y": 5900,
+   "w": 390,
+   "h": 844,
+   "title": "Hold a book",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Hold-edit-phone.dc.html": {
+   "x": 470,
+   "y": 5900,
+   "w": 390,
+   "h": 844,
+   "title": "Edit book details",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Hold-deleted-phone.dc.html": {
+   "x": 940,
+   "y": 5900,
+   "w": 390,
+   "h": 844,
+   "title": "After deleting",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Hold-menu-tablet.dc.html": {
+   "x": 1410,
+   "y": 5900,
+   "w": 834,
+   "h": 1112,
+   "title": "Hold a book, tablet",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Hold-tip-phone.dc.html": {
+   "x": 2324,
+   "y": 5900,
+   "w": 390,
+   "h": 844,
+   "title": "One-time tip",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Ledges-tablet.dc.html",
+  "Bedside-phone.dc.html",
+  "Bedside-tablet.dc.html",
+  "Marigold-phone.dc.html",
+  "Marigold-tablet.dc.html",
+  "Add-search-phone.dc.html",
+  "Add-choose-phone.dc.html",
+  "Add-done-phone.dc.html",
+  "Add-by-hand-phone.dc.html",
+  "Add-search-tablet.dc.html",
+  "Track-phone.dc.html",
+  "Track-paused-phone.dc.html",
+  "Track-resume-phone.dc.html",
+  "Track-finished-phone.dc.html",
+  "Track-tablet.dc.html",
+  "Sheet-wishlist-phone.dc.html",
+  "Sheet-read-phone.dc.html",
+  "Hold-menu-phone.dc.html",
+  "Hold-edit-phone.dc.html",
+  "Hold-deleted-phone.dc.html",
+  "Hold-menu-tablet.dc.html",
+  "Hold-tip-phone.dc.html"
+ ],
+ "notes": {
+  "t0": {
+   "x": 0,
+   "y": -260,
+   "text": "A. Ledges",
+   "kind": "title1",
+   "maxW": 1304
+  },
+  "t1": {
+   "x": 1544,
+   "y": -260,
+   "text": "B. Bedside",
+   "kind": "title1",
+   "maxW": 1304
+  },
+  "t2": {
+   "x": 3088,
+   "y": -260,
+   "text": "C. Marigold",
+   "kind": "title1",
+   "maxW": 1304
+  },
+  "sample": {
+   "x": 0,
+   "y": 1240,
+   "w": 390,
+   "text": "Books and covers come from Open Library. Shelves, dates and page progress are sample data."
+  },
+  "add": {
+   "x": 0,
+   "y": 1520,
+   "text": "Ledges: add a book",
+   "kind": "title1",
+   "maxW": 2634
+  },
+  "track": {
+   "x": 0,
+   "y": 2980,
+   "text": "Ledges: track your reading",
+   "kind": "title1",
+   "maxW": 2714
+  },
+  "sheets": {
+   "x": 0,
+   "y": 4440,
+   "text": "Ledges: other book sheets",
+   "kind": "title1",
+   "maxW": 860
+  },
+  "hold": {
+   "x": 0,
+   "y": 5640,
+   "text": "Ledges: hold a book",
+   "kind": "title1",
+   "maxW": 2244
+  }
+ },
+ "designSystems": []
+}
