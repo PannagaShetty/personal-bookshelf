@@ -1,13 +1,4 @@
-import { MAX_PAGES } from '../shared/books'
-
-export interface Found {
-  olKey: string
-  title: string
-  author: string
-  pages: number | null
-  year: number | null
-  coverId: number | null
-}
+import { MAX_PAGES, words, type Found } from '../shared/books'
 
 export interface Doc {
   key: string; title?: string; author_name?: string[]; author_alternative_name?: string[]; cover_i?: number
@@ -20,7 +11,6 @@ interface Edition { number_of_pages?: number; covers?: number[] }
 const OL = 'https://openlibrary.org'
 const FIELDS = 'key,title,author_name,author_alternative_name,cover_i,number_of_pages_median,first_publish_year,readinglog_count,editions,editions.title,editions.language,editions.cover_i'
 
-const words = (s: string) => s.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 const isLatin = (s: string) => !/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(s)
 const pagesOf = (n?: number) => (n && Number.isInteger(n) && n > 0 && n <= MAX_PAGES ? n : null)
 const coverOf = (n?: number) => (n && n > 0 ? n : null)
@@ -110,4 +100,26 @@ export async function searchBooks(text: string, stop: AbortSignal): Promise<Foun
   const theirs = keys.length ? await ask(`author_key:(${keys.join(' OR ')})`, signal, { sort: 'readinglog' }).catch(() => []) : []
   const known = new Set(theirs.map((d) => d.key))
   return [...theirs, ...docs.filter((d) => !known.has(d.key))].slice(0, 30).map(toFound)
+}
+
+/** True when this is plainly the book being searched for, so there's no need to ask Open Library. */
+export function isExactly(b: Found, text: string): boolean {
+  const query = words(text).join(' '), title = words(b.title).join(' '), author = words(b.author).join(' ')
+  return !!query && [title, `${title} ${author}`, `${author} ${title}`].includes(query)
+}
+
+/**
+ * Looks in our own database first. Open Library is asked only when the book isn't there, or when
+ * the reader wants more; if it can't be reached, whatever we have is still shown.
+ */
+export async function search(text: string, wide: boolean, stop: AbortSignal, ours: (text: string) => Promise<Found[]>, theirs = searchBooks): Promise<{ found: Found[]; more: boolean }> {
+  const known = await ours(text).catch(() => [])
+  if (!wide && known.some((b) => isExactly(b, text))) return { found: known, more: true }
+  try {
+    const saved = new Map(known.map((b) => [b.olKey, b]))
+    return { found: (await theirs(text, stop)).map((b) => ({ ...b, cover: saved.get(b.olKey)?.coverId === b.coverId ? saved.get(b.olKey)?.cover : null })), more: false }
+  } catch (err) {
+    if (stop.aborted || !known.length) throw err
+    return { found: known, more: true }
+  }
 }

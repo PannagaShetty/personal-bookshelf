@@ -1,14 +1,69 @@
 import { expect, test } from '@playwright/test'
-import { addBook, hold, openShelf, png, row, seeShelf } from './helpers'
+import { addBook, fakeOpenLibrary, hold, openPlace, openShelf, png, row, seeShelf, startOver } from './helpers'
 
-test('asks for the passcode, then opens the shelf', async ({ page }) => {
+test('the first visit asks for a name and passcode; later ones only for the passcode', async ({ page, browser }) => {
+  startOver()
   await page.goto('/')
-  await page.getByLabel('Passcode').fill('wrong-one')
-  await page.getByRole('button', { name: 'Open my shelf' }).click()
-  await expect(page.getByRole('alert')).toHaveText('That passcode isn’t right.')
+  await expect(page.getByRole('heading', { name: 'Welcome to your bookshelf' })).toBeVisible()
+  await page.getByLabel('Your name').fill('Venkatanarasimharaju')
+  await expect(page.getByRole('heading', { name: 'Venkatanarasimharaju’s Bookshelf' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByLabel('Your name').fill('Asha')
+  await page.getByLabel('Choose a passcode').fill('123456')
+  await page.getByRole('button', { name: 'Create my shelf' }).click()
+  await expect(page.getByRole('alert')).toContainText('too easy to guess')
+  await page.getByLabel('Choose a passcode').fill('open-sesame')
+  await page.getByRole('button', { name: 'Create my shelf' }).click()
+  await expect(row(page, 'Wishlist')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Asha’s Bookshelf' })).toBeVisible()
+  await expect(page).toHaveTitle('Asha’s Bookshelf')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Asha’s Bookshelf' })).toBeVisible()
+
+  const other = await (await browser.newContext({ baseURL: test.info().project.use.baseURL })).newPage()
+  await other.goto('/')
+  await other.getByLabel('Passcode').fill('wrong-one')
+  await expect(other.getByText('Asha')).toHaveCount(0)
+  await other.getByRole('button', { name: 'Open my shelf' }).click()
+  await expect(other.getByRole('alert')).toHaveText('That passcode isn’t right.')
+  await other.getByLabel('Passcode').fill('open-sesame')
+  await other.getByRole('button', { name: 'Open my shelf' }).click()
+  await expect(other.getByRole('heading', { name: 'Asha’s Bookshelf' })).toBeVisible()
+  await other.context().close()
+})
+
+test('a second person sets up their own shelf, and known books need no Open Library search', async ({ page, browser }) => {
+  startOver()
+  await openShelf(page)
+  await addBook(page, 'narayan', 'The Guide', 'Start Reading')
+  await seeShelf(page)
+  await expect(page.getByRole('button', { name: 'Open The Guide' }).locator('img')).toHaveAttribute('src', /^\/api\/pictures\/ol-/)
+  openPlace()
+
+  const other = await (await browser.newContext({ ...test.info().project.use })).newPage()
+  await fakeOpenLibrary(other)
+  let asked = 0
+  other.on('request', (r) => { if (r.url().includes('openlibrary.org')) asked++ })
+  await other.goto('/')
+  await other.getByRole('button', { name: 'Set up a new shelf' }).click()
+  await other.getByLabel('Your name').fill('Ravi')
+  await other.getByLabel('Choose a passcode').fill('quiet-river')
+  await other.getByRole('button', { name: 'Create my shelf' }).click()
+  await expect(other.getByRole('heading', { name: 'Ravi’s Bookshelf' })).toBeVisible()
+  await expect(other.getByText('Your shelves are ready.')).toBeVisible()
+  await addBook(other, 'the guide', 'The Guide', 'Add to Wishlist')
+  expect(asked).toBe(0)
+  await other.getByRole('button', { name: 'Search for more books' }).click()
+  await expect.poll(() => asked).toBeGreaterThan(0)
+  await other.context().close()
+
+  await page.context().clearCookies()
+  await page.reload()
+  await page.getByLabel('Your name').fill('asha')
   await page.getByLabel('Passcode').fill('open-sesame')
   await page.getByRole('button', { name: 'Open my shelf' }).click()
-  await expect(row(page, 'Wishlist')).toBeVisible()
+  await expect(row(page, 'Reading').getByRole('button', { name: 'Open The Guide' })).toBeVisible()
+  startOver()
 })
 
 test.describe('on the shelf', () => {
@@ -96,7 +151,7 @@ test.describe('on the shelf', () => {
     await page.locator('#photo').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png(900, 1400, [200, 60, 40]) })
     await expect(page.locator('.stand img')).toHaveAttribute('src', /^blob:/)
     await page.getByRole('button', { name: 'Save changes' }).click()
-    await expect(page.getByRole('button', { name: 'Open Ponniyin Selvan 1' }).locator('img')).toHaveAttribute('src', /^\/api\/books\//)
+    await expect(page.getByRole('button', { name: 'Open Ponniyin Selvan 1' }).locator('img')).toHaveAttribute('src', /^\/api\/pictures\//)
     await hold(page, 'Ponniyin Selvan 1')
     await page.getByRole('button', { name: 'Delete from shelf' }).click()
     await expect(page.getByRole('button', { name: 'Open Ponniyin Selvan 1' })).toBeHidden()
@@ -142,7 +197,7 @@ test.describe('on the shelf', () => {
     await addBook(page, '9781635575633', 'Piranesi', 'Add to Wishlist')
     await addBook(page, 'narayan', 'The Financial Expert', 'Add to Wishlist')
     await seeShelf(page)
-    await expect(page.getByRole('button', { name: 'Open Piranesi' }).locator('img')).toHaveAttribute('src', /^\/api\/books\/.*\/cover\//)
+    await expect(page.getByRole('button', { name: 'Open Piranesi' }).locator('img')).toHaveAttribute('src', /^\/api\/pictures\/ol-/)
     await expect(page.getByRole('button', { name: 'Open The Financial Expert' }).locator('.cloth')).toBeVisible()
   })
 

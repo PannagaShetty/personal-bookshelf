@@ -1,6 +1,8 @@
+import { getReader, type Reader } from './reader'
+
 /**
- * Signed cookies: "<expiry>.<signature>". The signing key mixes a random secret kept in the
- * database with the passcode, so changing the passcode signs every device out.
+ * Signed cookies: "<reader>.<expiry>.<signature>". The signing key mixes a random secret kept in the
+ * database with the scrambled passcode, so resetting a passcode signs that reader out everywhere.
  */
 const utf8 = new TextEncoder()
 const hmac = (key: string) => crypto.subtle.importKey('raw', utf8.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
@@ -15,31 +17,24 @@ async function secretFor(db: D1Database): Promise<string> {
   return row!.value
 }
 
-export async function makeSession(db: D1Database, passcode: string, expires: number): Promise<string> {
-  const key = await hmac(`${await secretFor(db)}:${passcode}`)
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, utf8.encode(String(expires))))
-  return `${expires}.${btoa(String.fromCharCode(...sig)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`
+const keyFor = async (db: D1Database, reader: Reader) => hmac(`${await secretFor(db)}:${reader.hash}`)
+
+export async function makeSession(db: D1Database, reader: Reader, expires: number): Promise<string> {
+  const claim = `${reader.id}.${expires}`
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', await keyFor(db, reader), utf8.encode(claim)))
+  return `${claim}.${btoa(String.fromCharCode(...sig)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`
 }
 
-export async function isValidSession(db: D1Database, passcode: string, cookie: string): Promise<boolean> {
-  const [expires, sig] = cookie.split('.')
-  if (!expires || !sig || !/^\d+$/.test(expires) || Number(expires) < Date.now()) return false
+export async function readSession(db: D1Database, cookie: string): Promise<{ reader: Reader; expires: number } | null> {
+  const [id, expires, sig] = cookie.split('.')
+  if (!id || !expires || !sig || !/^\d{1,9}$/.test(id) || !/^\d+$/.test(expires) || Number(expires) < Date.now()) return null
   let bytes: Uint8Array<ArrayBuffer>
   try {
     bytes = Uint8Array.from(atob(sig.replaceAll('-', '+').replaceAll('_', '/')), (ch) => ch.charCodeAt(0))
   } catch {
-    return false
+    return null
   }
-  const key = await hmac(`${await secretFor(db)}:${passcode}`)
-  return crypto.subtle.verify('HMAC', key, bytes, utf8.encode(expires))
-}
-
-export function sessionAge(cookie: string, lifetime: number): number {
-  return Date.now() - (Number(cookie.split('.')[0]) - lifetime)
-}
-
-/** Compares in constant time, so response speed gives nothing away. */
-export async function checkPasscode(given: string, actual: string): Promise<boolean> {
-  const key = await hmac('passcode')
-  return crypto.subtle.verify('HMAC', key, await crypto.subtle.sign('HMAC', key, utf8.encode(given)), utf8.encode(actual))
+  const reader = await getReader(db, Number(id))
+  if (!reader || !(await crypto.subtle.verify('HMAC', await keyFor(db, reader), bytes, utf8.encode(`${id}.${expires}`)))) return null
+  return { reader, expires: Number(expires) }
 }

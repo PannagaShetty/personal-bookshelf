@@ -1,4 +1,4 @@
-import { MAX_PAGES, SHELVES, type NewBook, type Patch, type Shelf } from '../shared/books'
+import { MAX_NAME, MAX_PAGES, MIN_PASSCODE, SHELVES, type NewBook, type Patch, type Shelf } from '../shared/books'
 
 export class InputError extends Error {}
 
@@ -25,6 +25,23 @@ function shelf(v: unknown): Shelf {
 const time = (v: unknown) => whole(v, 'date', 0, 8.64e15)
 const pages = (v: unknown) => orNull(v, () => whole(v, 'number of pages', 1, MAX_PAGES))
 const coverId = (v: unknown) => orNull(v, () => whole(v, 'cover', 1, 1e12))
+
+/** Phones swap straight quotes and dashes for curly ones in some boxes but not others, so treat them alike. */
+export function readPasscode(v: unknown): string {
+  return typeof v !== 'string' ? '' : v.slice(0, 200).normalize('NFKC').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/—/g, '--').replace(/–/g, '-').trim()
+}
+const tooEasy = (passcode: string, name: string) => {
+  const p = passcode.toLowerCase()
+  return new Set(p).size < 3 || '01234567890'.includes(p) || '09876543210'.includes(p) || p === name.toLowerCase() || ['password', 'passcode', 'qwerty', 'bookshelf', 'abcdef'].includes(p)
+}
+export function readSetup(input: unknown): { name: string; passcode: string } {
+  const b = object(input)
+  const name = text(b.name, 'name', MAX_NAME, true)
+  const passcode = readPasscode(b.passcode)
+  if (passcode.length < MIN_PASSCODE) throw new InputError(`Use at least ${MIN_PASSCODE} characters for the passcode.`)
+  if (tooEasy(passcode, name)) throw new InputError('That passcode is too easy to guess. Try a few random words.')
+  return { name, passcode }
+}
 
 export function readNewBook(input: unknown): NewBook {
   const b = object(input)

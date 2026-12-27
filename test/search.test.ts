@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { asIsbn, authorsNamed, toFound } from '../src/openlibrary'
+import { describe, expect, it, vi } from 'vitest'
+import type { Found } from '../shared/books'
+import { asIsbn, authorsNamed, search, toFound } from '../src/openlibrary'
 
 const titled = (title: string, readinglog_count: number) => [{ key: '/works/OL1W', title, readinglog_count }]
 
@@ -25,5 +26,31 @@ describe('search', () => {
     expect(asIsbn('978-1-63557-563-3')).toBe('9781635575633')
     expect(asIsbn('043942089X')).toBe('043942089X')
     expect(asIsbn('1984')).toBeNull()
+  })
+})
+
+describe('our own books first', () => {
+  const dune: Found = { olKey: '/works/OL1W', title: 'Dune', author: 'Frank Herbert', pages: 604, year: 1965, coverId: 7, cover: 'ol-7' }
+  const run = (text: string, { wide = false, known = [dune], theirs = async () => [{ ...dune, cover: undefined }, { ...dune, olKey: '/works/OL2W', title: 'Dune Messiah' }] as Found[] } = {}) => {
+    const asked = vi.fn(theirs)
+    return { asked, result: search(text, wide, new AbortController().signal, async () => known, asked) }
+  }
+  it('doesn’t ask Open Library for a book we have', async () => {
+    for (const text of ['dune', 'Dune Frank Herbert', 'frank herbert, dune']) {
+      const { asked, result } = run(text)
+      expect(await result).toEqual({ found: [dune], more: true })
+      expect(asked).not.toHaveBeenCalled()
+    }
+  })
+  it('asks when the match isn’t exact or the reader wants more, still using our saved cover', async () => {
+    for (const r of [run('herbert'), run('dune', { wide: true })]) {
+      expect((await r.result).found.map((b) => [b.title, b.cover])).toEqual([['Dune', 'ol-7'], ['Dune Messiah', null]])
+      expect(r.asked).toHaveBeenCalledOnce()
+    }
+  })
+  it('shows what we have when Open Library is down', async () => {
+    const down = async () => { throw new Error('503') }
+    expect(await run('herbert', { theirs: down }).result).toEqual({ found: [dune], more: true })
+    await expect(run('herbert', { theirs: down, known: [] }).result).rejects.toThrow()
   })
 })

@@ -2,9 +2,9 @@ import type { Book } from '../shared/books'
 
 export const openLibraryCover = (coverId: number, size: 'M' | 'L' = 'L') => `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg?default=false`
 
-export function coverOf(b: Pick<Book, 'id' | 'cover' | 'coverId'>): string | null {
-  if (b.cover) return `/api/books/${b.id}/cover/${b.cover}`
-  return b.coverId ? openLibraryCover(b.coverId) : null
+export function coverOf(b: Pick<Book, 'coverId'> & { cover?: string | null }, size: 'M' | 'L' = 'L'): string | null {
+  if (b.cover) return `/api/pictures/${b.cover}`
+  return b.coverId ? openLibraryCover(b.coverId, size) : null
 }
 
 /** Open Library sometimes serves a wide logo or a blank dot in place of a cover. */

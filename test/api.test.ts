@@ -4,6 +4,7 @@ import type { Book, LibraryData } from '../shared/books'
 
 const ORIGIN = 'https://shelf.test'
 const worker = (exports as unknown as { default: { fetch(r: Request): Promise<Response> } }).default
+const db = (env as unknown as { DB: D1Database }).DB
 let cookie = ''
 
 function call(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
@@ -14,8 +15,8 @@ function call(method: string, path: string, body?: unknown, headers: Record<stri
     body: body === undefined ? undefined : raw ? (body as Uint8Array<ArrayBuffer>) : JSON.stringify(body),
   }))
 }
-async function signIn(passcode = 'open-sesame', ip = '1.2.3.4') {
-  const res = await call('POST', '/login', { passcode }, { 'cf-connecting-ip': ip })
+async function signIn(passcode = 'open-sesame', ip = '1.2.3.4', name = '') {
+  const res = await call('POST', '/login', { name, passcode }, { 'cf-connecting-ip': ip })
   if (res.ok) cookie = res.headers.get('set-cookie')!.split(';')[0]!
   return res
 }
@@ -23,11 +24,59 @@ const dune = (over: object = {}) => ({ id: crypto.randomUUID(), olKey: '/works/O
 const add = async (over: object = {}) => (await (await call('POST', '/books', dune(over))).json()) as Book
 const library = async () => (await (await call('GET', '/library')).json()) as LibraryData
 
-beforeEach(() => { cookie = '' })
+const setUp = (name = 'Asha', passcode = 'open-sesame') => call('POST', '/setup', { name, passcode })
+beforeEach(async () => { await setUp(); cookie = '' })
+
+describe('the first visit', () => {
+  beforeEach(async () => { await db.prepare('UPDATE readers SET hash = NULL').run() })
+
+  it('says the shelf is new, then belongs to whoever sets it up', async () => {
+    const before = await call('GET', '/library')
+    expect(before.status).toBe(401)
+    expect(await before.json()).toMatchObject({ door: { isNew: true, askName: false, canJoin: false } })
+    expect((await signIn()).status, 'no passcode works yet').toBe(401)
+    const res = await setUp('  Asha ')
+    expect(res.status).toBe(201)
+    cookie = res.headers.get('set-cookie')!.split(';')[0]!
+    expect((await library()).name).toBe('Asha')
+    cookie = ''
+    expect(await (await call('GET', '/library')).json()).toMatchObject({ door: { isNew: false, askName: false, canJoin: false } })
+    expect((await setUp('Thief', 'other-words')).status).toBe(409)
+    expect((await signIn('other-words')).status).toBe(401)
+    expect((await signIn()).status).toBe(200)
+  })
+  it('lets only one of many people in at the same moment', async () => {
+    const all = await Promise.all(['one', 'two', 'three', 'four'].map((n) => setUp(n, `${n}-passcode`)))
+    expect(all.map((r) => r.status).sort()).toEqual([201, 409, 409, 409])
+  })
+  it('refuses a missing name and weak passcodes, and keeps the shelf unclaimed', async () => {
+    for (const [name, passcode] of [['', 'open-sesame'], ['x'.repeat(41), 'open-sesame'], ['Asha', ''], ['Asha', '12345'], ['Asha', '123456'], ['Asha', 'aaaaaaaa'], ['Asha Rao', 'asha rao']] as const) {
+      expect((await setUp(name, passcode)).status, `${name} / ${passcode}`).toBe(400)
+    }
+    expect((await setUp()).status).toBe(201)
+  })
+  it('never stores the passcode as typed, and forgives curly quotes', async () => {
+    await setUp('Asha', 'don’t tell—anyone')
+    const { results } = await db.prepare('SELECT * FROM readers').all()
+    expect(JSON.stringify(results)).not.toMatch(/tell/)
+    expect((await signIn("don't tell--anyone")).status).toBe(200)
+  })
+  it('signs every device out after a passcode reset, and keeps the books', async () => {
+    await setUp(); await signIn(); await add()
+    await db.prepare('UPDATE readers SET hash = NULL').run()
+    expect((await call('GET', '/library')).status).toBe(401)
+    const old = cookie
+    await setUp('Asha', 'open-sesame')
+    expect((await call('GET', '/library')).status, 'the old cookie, even with the same passcode').toBe(401)
+    expect(cookie).toBe(old)
+    await signIn()
+    expect((await library()).books).toHaveLength(1)
+  })
+})
 
 describe('signing in', () => {
   it('keeps everything private without a passcode', async () => {
-    for (const [m, p] of [['GET', '/library'], ['POST', '/books'], ['PATCH', '/books/x'], ['DELETE', '/books/x'], ['POST', '/books/x/restore'], ['PUT', '/books/x/cover'], ['GET', '/books/x/cover/y'], ['POST', '/tip']] as const) {
+    for (const [m, p] of [['GET', '/library'], ['POST', '/books'], ['PATCH', '/books/x'], ['DELETE', '/books/x'], ['POST', '/books/x/restore'], ['PUT', '/books/x/cover'], ['GET', '/pictures/ol-1'], ['GET', '/known?q=dune'], ['POST', '/tip']] as const) {
       expect((await call(m, p, m === 'GET' ? undefined : {})).status, `${m} ${p}`).toBe(401)
     }
   })
@@ -41,8 +90,8 @@ describe('signing in', () => {
   it('rejects forged and expired cookies', async () => {
     await signIn()
     const [name, value] = cookie.split('=') as [string, string]
-    const [expires, sig] = value.split('.') as [string, string]
-    for (const bad of [`${Number(expires) + 1}.${sig}`, `${expires}.AAAA`, `1.${sig}`, `${expires}`, '.', '%%%.%%%']) {
+    const [id, expires, sig] = value.split('.') as [string, string, string]
+    for (const bad of [`${id}.${Number(expires) + 1}.${sig}`, `2.${expires}.${sig}`, `${id}.${expires}.AAAA`, `${id}.1.${sig}`, `${expires}.${sig}`, `${id}.${expires}`, '..', '%%%.%%%.%%%']) {
       cookie = `${name}=${bad}`
       expect((await call('GET', '/library')).status, bad).toBe(401)
     }
@@ -98,7 +147,7 @@ describe('books', () => {
     const next = await add()
     await call('DELETE', `/books/${next.id}`)
     expect((await DB.prepare('SELECT id FROM books').all()).results).toEqual([{ id: next.id }])
-    expect((await DB.prepare('SELECT * FROM covers').all()).results).toHaveLength(0)
+    expect((await DB.prepare('SELECT * FROM pictures').all()).results).toHaveLength(0)
   })
   it('rejects bad input', async () => {
     const b = await add()
@@ -114,7 +163,7 @@ describe('books', () => {
     const jpeg = new Uint8Array(5000).fill(7)
     jpeg.set([0xff, 0xd8, 0xff])
     const saved = (await (await call('PUT', `/books/${b.id}/cover`, jpeg)).json()) as Book
-    const res = await call('GET', `/books/${b.id}/cover/${saved.cover}`)
+    const res = await call('GET', `/pictures/${saved.cover}`)
     expect(res.headers.get('content-type')).toBe('image/jpeg')
     expect(res.headers.get('cache-control')).toContain('immutable')
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(jpeg)
@@ -129,5 +178,52 @@ describe('books', () => {
     expect((await library()).tipSeen).toBe(false)
     await call('POST', '/tip')
     expect((await library()).tipSeen).toBe(true)
+  })
+})
+
+describe('several shelves', () => {
+  const jpeg = (n: number) => new Uint8Array([0xff, 0xd8, 0xff, n])
+  const openPlace = () => db.prepare('INSERT INTO readers DEFAULT VALUES').run()
+  const door = async () => { cookie = ''; return ((await (await call('GET', '/library')).json()) as { door: object }).door }
+  const as = async (name: string) => { expect((await signIn(name === 'Asha' ? 'open-sesame' : 'quiet-river', '1.2.3.4', name)).status).toBe(200) }
+
+  it('lets one more person in only while a place is open, then asks for names', async () => {
+    expect((await setUp('Ravi', 'quiet-river')).status).toBe(409)
+    await openPlace()
+    expect(await door()).toEqual({ isNew: false, askName: false, canJoin: true })
+    expect((await setUp('ASHA', 'quiet-river')).status, 'names must differ').toBe(400)
+    expect((await setUp('Ravi', 'quiet-river')).status).toBe(201)
+    expect((await setUp('Meena', 'third-person')).status).toBe(409)
+    expect(await door()).toEqual({ isNew: false, askName: true, canJoin: false })
+    expect((await signIn('quiet-river', '1.2.3.4', 'Asha')).status, 'someone else’s passcode').toBe(401)
+    expect((await signIn('quiet-river')).status, 'no name').toBe(401)
+    await as('ravi')
+    expect((await library()).name).toBe('Ravi')
+  })
+
+  it('shares book details and covers, but never progress, edits or photos', async () => {
+    await openPlace(); await setUp('Ravi', 'quiet-river')
+    await as('Asha')
+    const hers = await add({ shelf: 'reading' })
+    expect(await (await call('GET', '/known?q=dun')).json()).toMatchObject([{ olKey: hers.olKey, cover: null }])
+    const shared = (await (await call('PUT', `/books/${hers.id}/cover?auto=1`, jpeg(1))).json()) as Book
+    await call('PATCH', `/books/${hers.id}`, { title: 'My Dune', page: 50 })
+
+    await as('Ravi')
+    expect((await library()).books).toEqual([])
+    expect(await (await call('GET', '/known?q=herbert%20dune')).json()).toMatchObject([{ title: 'Dune', pages: 604, cover: shared.cover }])
+    const his = await add()
+    expect(his).toMatchObject({ title: 'Dune', page: 0, cover: shared.cover })
+    expect((await call('GET', `/pictures/${shared.cover}`)).status).toBe(200)
+    for (const [m, p] of [['PATCH', ''], ['PUT', '/cover'], ['POST', '/restore']] as const) {
+      expect((await call(m, `/books/${hers.id}${p}`, m === 'PUT' ? jpeg(9) : { page: 1 })).status, `${m} on her book`).toBe(404)
+    }
+    await call('DELETE', `/books/${hers.id}`)
+    const photo = (await (await call('PUT', `/books/${his.id}/cover`, jpeg(2))).json()) as Book
+
+    await as('Asha')
+    expect((await library()).books).toMatchObject([{ title: 'My Dune', page: 50, cover: shared.cover }])
+    expect((await call('GET', `/pictures/${photo.cover}`)).status, 'his own photo').toBe(404)
+    expect((await call('GET', `/pictures/${shared.cover}`)).status, 'still there after he changed his').toBe(200)
   })
 })

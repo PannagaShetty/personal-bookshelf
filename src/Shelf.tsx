@@ -37,7 +37,7 @@ function BookOnShelf({ book }: { book: Book }) {
   )
 }
 
-export function Shelf({ books, loading }: { books: Book[]; loading: boolean }) {
+export function Shelf({ name, books, loading }: { name: string; books: Book[]; loading: boolean }) {
   const [find, setFind] = useState('')
   const [finding, setFinding] = useState(false)
   const box = useRef<HTMLInputElement>(null)
@@ -47,7 +47,7 @@ export function Shelf({ books, loading }: { books: Book[]; loading: boolean }) {
   return (
     <main className="screen shelf">
       <header>
-        <h1 className={finding ? 'while-finding' : ''}>{import.meta.env.VITE_APP_NAME}</h1>
+        <h1 className={`${name ? 'named' : ''} ${finding ? 'while-finding' : ''}`}>{name ? <><span>{name}’s</span> Bookshelf</> : import.meta.env.VITE_APP_NAME}</h1>
         {!empty && (
           <>
             <label className={`find ${finding ? 'open' : ''}`}>

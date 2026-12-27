@@ -1,13 +1,17 @@
 import { useSyncExternalStore } from 'react'
-import { applyPatch, type Book, type LibraryData, type NewBook, type Patch } from '../shared/books'
+import { applyPatch, type Book, type Door, type LibraryData, type NewBook, type Patch } from '../shared/books'
 import { api, ApiError } from './api'
 import { fetchCover } from './pictures'
 
 const SAVED = 'bookshelf:library'
 const SAVE_AFTER = 500
+const CLOSED: Door = { isNew: false, askName: false, canJoin: false }
 
 export interface View {
-  status: 'loading' | 'ready' | 'locked'
+  /** 'new' is a shelf nobody has set up yet. */
+  status: 'loading' | 'ready' | 'locked' | 'new'
+  door: Door
+  name: string
   books: Book[]
   tipSeen: boolean
 }
@@ -26,7 +30,9 @@ class Library {
   private changes = 0
   private status: View['status'] = 'loading'
   private tipSeen = false
-  private view: View = { status: 'loading', books: [], tipSeen: false }
+  private name = ''
+  private door: Door = CLOSED
+  private view: View = { status: 'loading', door: CLOSED, name: '', books: [], tipSeen: false }
   private listeners = new Set<() => void>()
   onProblem: (message: string) => void = () => {}
 
@@ -36,13 +42,14 @@ class Library {
       if (saved) {
         this.confirmed = saved.books
         this.tipSeen = saved.tipSeen
+        this.name = saved.name ?? ''
         this.status = 'ready'
       }
     } catch { /* nothing usable saved */ }
     this.publish(false)
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') for (const id of [...this.waiting.keys()]) void this.flush(id)
-      else if (this.status !== 'locked') void this.refresh()
+      else if (this.status !== 'locked' && this.status !== 'new') void this.refresh()
     })
   }
 
@@ -56,9 +63,9 @@ class Library {
         const sent = this.sending.get(b.id), next = this.waiting.get(b.id)
         return sent || next ? applyPatch(sent ? applyPatch(b, sent) : b, next ?? {}) : b
       })
-    this.view = { status: this.status, books, tipSeen: this.tipSeen }
+    this.view = { status: this.status, door: this.door, name: this.name, books, tipSeen: this.tipSeen }
     if (save && this.status === 'ready') {
-      try { localStorage.setItem(SAVED, JSON.stringify({ books: this.confirmed, tipSeen: this.tipSeen })) } catch { /* storage full or off */ }
+      try { localStorage.setItem(SAVED, JSON.stringify({ name: this.name, books: this.confirmed, tipSeen: this.tipSeen })) } catch { /* storage full or off */ }
     }
     for (const fn of this.listeners) fn()
   }
@@ -69,16 +76,19 @@ class Library {
   }
 
   private failed(err: unknown) {
-    if (err instanceof ApiError && err.status === 401) this.lock()
+    if (err instanceof ApiError && err.status === 401) this.lock(err.door)
     else this.onProblem(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
   }
 
-  private lock() {
+  private lock(door = this.door) {
     for (const t of this.timers.values()) clearTimeout(t)
     this.timers.clear()
     this.waiting.clear()
     this.confirmed = []
-    this.status = 'locked'
+    this.door = door
+    this.status = door.isNew ? 'new' : 'locked'
+    this.name = ''
+    this.tipSeen = false
     try { localStorage.removeItem(SAVED) } catch { /* storage off */ }
     this.publish(false)
   }
@@ -89,12 +99,13 @@ class Library {
       const data = await api.library()
       if (before !== this.changes) return this.refresh() // something changed while we were asking
       this.confirmed = data.books
+      this.name = data.name
       this.tipSeen = data.tipSeen || this.tipSeen
       this.status = 'ready'
       this.publish()
       void this.saveCovers()
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) this.lock()
+      if (err instanceof ApiError && err.status === 401) this.lock(err.door)
       else if (this.status === 'loading') { this.failed(err); setTimeout(() => void this.refresh(), 5000) }
     }
   }

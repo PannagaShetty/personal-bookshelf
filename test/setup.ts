@@ -6,6 +6,5 @@ const { DB, TEST_MIGRATIONS } = env as unknown as { DB: D1Database; TEST_MIGRATI
 
 beforeEach(async () => {
   await applyD1Migrations(DB, TEST_MIGRATIONS)
-  await DB.batch(['covers', 'books', 'login_attempts'].map((t) => DB.prepare(`DELETE FROM ${t}`)))
-  await DB.prepare("DELETE FROM settings WHERE key = 'tip_seen'").run()
+  await DB.batch([...['pictures', 'books', 'works', 'login_attempts', 'readers'].map((t) => DB.prepare(`DELETE FROM ${t}`)), DB.prepare('INSERT INTO readers (id) VALUES (1)')])
 })

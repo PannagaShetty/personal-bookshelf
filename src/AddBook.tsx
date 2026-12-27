@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { SHELF_NAMES, type Book, type Shelf } from '../shared/books'
+import { SHELF_NAMES, type Book, type Found, type Shelf } from '../shared/books'
+import { api } from './api'
 import { About } from './BookSheets'
 import { nav } from './nav'
-import { searchBooks, type Found } from './openlibrary'
-import { openLibraryCover } from './pictures'
+import { search as searchFor } from './openlibrary'
+import { coverOf } from './pictures'
 import { Cover, Icon, RoundButton, Sheet } from './ui'
 
 const facts = (b: Found) => [b.year, b.pages ? `${b.pages} pages` : b.year ? 'page count missing' : 'Page count missing'].filter(Boolean).join(', ')
@@ -21,8 +22,8 @@ export function AddButtons({ add, busy }: { add: (shelf: Shelf) => void; busy: b
   )
 }
 
-export interface Search { text: string; state: 'idle' | 'busy' | 'done' | 'failed'; found: Found[] }
-export const EMPTY_SEARCH: Search = { text: '', state: 'idle', found: [] }
+export interface Search { text: string; state: 'idle' | 'busy' | 'done' | 'failed'; found: Found[]; more: boolean; wide: boolean }
+export const EMPTY_SEARCH: Search = { text: '', state: 'idle', found: [], more: false, wide: false }
 
 interface Props {
   books: Book[]
@@ -45,12 +46,12 @@ export function AddBook({ books, search, setSearch, picked, pick, picking, add }
     const stop = new AbortController()
     const timer = setTimeout(async () => {
       try {
-        const found = await searchBooks(text, stop.signal)
-        setSearch((s) => (s.text.trim() === text ? { ...s, state: 'done', found } : s))
+        const { found, more } = await searchFor(text, search.wide, stop.signal, api.known)
+        setSearch((s) => (s.text.trim() === text ? { ...s, state: 'done', found, more } : s))
       } catch {
         if (!stop.signal.aborted) setSearch((s) => ({ ...s, state: 'failed', found: [] }))
       }
-    }, 450)
+    }, search.wide ? 0 : 450)
     return () => { clearTimeout(timer); stop.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, retry])
@@ -63,7 +64,7 @@ export function AddBook({ books, search, setSearch, picked, pick, picking, add }
         <Icon name="lens" />
         <input id="look" type="search" aria-label="Search for a book to add" placeholder="Title, author or ISBN" autoComplete="off" enterKeyHint="search"
           autoFocus={!search.text} value={search.text} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-          onChange={(e) => setSearch((s) => ({ ...s, text: e.target.value, state: e.target.value.trim() === s.text.trim() ? s.state : 'busy' }))} />
+          onChange={(e) => setSearch((s) => ({ ...s, wide: e.target.value.trim() === s.text.trim() && s.wide, text: e.target.value, state: e.target.value.trim() === s.text.trim() ? s.state : 'busy' }))} />
       </label>
       <p className="count" role="status">
         {search.state === 'busy' && 'Looking…'}
@@ -77,7 +78,7 @@ export function AddBook({ books, search, setSearch, picked, pick, picking, add }
               return (
                 <li key={b.olKey}>
                   <div>
-                    <div className="thumb"><Cover src={b.coverId ? openLibraryCover(b.coverId, 'M') : null} title={b.title} author={b.author} height={112} lazy /></div>
+                    <div className="thumb"><Cover src={coverOf(b, 'M')} title={b.title} author={b.author} height={112} lazy /></div>
                     <div className="words"><h2>{b.title}</h2><p>{b.author}</p><p className="facts">{facts(b)}</p></div>
                     {mine
                       ? <span className="mine"><Icon name="tick" />{SHELF_NAMES[mine.shelf]}</span>
@@ -87,7 +88,9 @@ export function AddBook({ books, search, setSearch, picked, pick, picking, add }
               )
             })}
           </ul>
-          <div className="stack"><p><b>Not the one?</b></p>{hand('Add it by hand')}</div>
+          <div className="stack"><p><b>Not the one?</b></p>
+            {search.more && search.state === 'done' && <button type="button" className="pill" onClick={() => { setSearch((s) => ({ ...s, state: 'busy', wide: true })); setRetry((n) => n + 1) }}>Search for more books</button>}
+            {hand('Add it by hand')}</div>
         </>
       )}
       {search.state === 'idle' && <div className="stack"><p>Start typing and matching books will stand here.</p>{hand('Add one by hand')}</div>}
@@ -105,7 +108,7 @@ export function AddBook({ books, search, setSearch, picked, pick, picking, add }
       <p className="credit">Book details from <a href="https://openlibrary.org" target="_blank" rel="noreferrer">Open Library</a></p>
       {picking && picked && (
         <Sheet label={`Add ${picked.title}`} onClose={nav.back}>
-          <About title={picked.title} author={picked.author} line={facts(picked)} src={picked.coverId ? openLibraryCover(picked.coverId, 'M') : null} />
+          <About title={picked.title} author={picked.author} line={facts(picked)} src={coverOf(picked, 'M')} />
           <AddButtons busy={busy} add={async (shelf) => { setBusy(true); await add(picked, shelf); setBusy(false) }} />
           <button type="button" className="plain" onClick={nav.back}>Cancel</button>
         </Sheet>

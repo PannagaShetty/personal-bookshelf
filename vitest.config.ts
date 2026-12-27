@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [
     cloudflareTest(async () => ({
       wrangler: { configPath: './wrangler.jsonc' },
-      miniflare: { bindings: { PASSCODE: 'open-sesame', TEST_MIGRATIONS: await readD1Migrations('./migrations') } },
+      miniflare: { bindings: { TEST_MIGRATIONS: await readD1Migrations('./migrations') } },
     })),
   ],
   test: { include: ['test/**/*.test.ts'], setupFiles: ['./test/setup.ts'] },

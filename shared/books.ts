@@ -5,6 +5,8 @@ export type Shelf = (typeof SHELVES)[number]
 export const SHELF_NAMES: Record<Shelf, string> = { reading: 'Reading', want: 'Wishlist', read: 'Read' }
 
 export const MAX_PAGES = 9999
+export const MAX_NAME = 40
+export const MIN_PASSCODE = 6
 export const MAX_COVER_BYTES = 1_000_000
 
 export interface Book {
@@ -30,7 +32,32 @@ export type Patch = Partial<
 >
 export type NewBook = Pick<Book, 'id' | 'olKey' | 'title' | 'author' | 'pages' | 'year' | 'coverId' | 'shelf'>
 
+/** A book as Open Library describes it; `cover` is our saved picture, if we have one. */
+export interface Found {
+  olKey: string
+  title: string
+  author: string
+  pages: number | null
+  year: number | null
+  coverId: number | null
+  cover?: string | null
+}
+
+/** What the app shows someone who isn't signed in. */
+export interface Door {
+  /** Nobody has set up a shelf yet. */
+  isNew: boolean
+  /** Several people have shelves, so a passcode alone isn't enough. */
+  askName: boolean
+  /** A place is open for one more person. */
+  canJoin: boolean
+}
+
+/** Plain lower-case words, without accents, for matching. */
+export const words = (s: string) => s.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+
 export interface LibraryData {
+  name: string
   books: Book[]
   tipSeen: boolean
 }

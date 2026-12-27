@@ -10,8 +10,7 @@ process.env.VITE_APP_NAME = name
 export default defineConfig({
   plugins: [
     react(),
-    // Browser tests keep their own database, so they never touch your local shelf.
-    cloudflare(process.env.E2E ? { persistState: { path: '.wrangler/e2e' } } : {}),
+    cloudflare(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
@@ -35,7 +34,7 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/api\/books\/[^/]+\/cover\//.test(url.pathname),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/api/pictures/'),
             handler: 'CacheFirst',
             options: { cacheName: 'covers', expiration: { maxEntries: 1500 }, cacheableResponse: { statuses: [200] } },
           },

@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { SHELF_NAMES, type NewBook, type Shelf as ShelfName } from '../shared/books'
+import { SHELF_NAMES, type Found, type NewBook, type Shelf as ShelfName } from '../shared/books'
 import { AddBook, AddButtons, EMPTY_SEARCH, type Search } from './AddBook'
 import { BookForm, type Details } from './BookForm'
 import { BookSheet, HoldMenu } from './BookSheets'
 import { library, useLibrary } from './library'
 import { nav, usePlace } from './nav'
-import type { Found } from './openlibrary'
-import { Passcode } from './Passcode'
+import { Passcode, Welcome } from './Passcode'
 import { coverOf } from './pictures'
 import { Shelf } from './Shelf'
 import { Icon, Toast, type Message } from './ui'
@@ -14,7 +13,7 @@ import { Icon, Toast, type Message } from './ui'
 const MESSAGE_FOR = 10_000
 
 export function App() {
-  const { status, books, tipSeen } = useLibrary()
+  const { status, door, name, books, tipSeen } = useLibrary()
   const place = usePlace()
   const [message, setMessage] = useState<Message | null>(null)
   const [search, setSearch] = useState<Search>(EMPTY_SEARCH)
@@ -46,7 +45,10 @@ export function App() {
     if (place.at === 'add' || place.at === 'book' || place.at === 'hold') setMessage((m) => (m?.actions?.some((a) => a.label === 'See shelf') && place.at === 'add' ? m : null))
   }, [place.at])
 
-  if (status === 'locked') return <Passcode />
+  useEffect(() => { document.title = name ? `${name}’s Bookshelf` : import.meta.env.VITE_APP_NAME }, [name])
+
+  if (status === 'new') return <Welcome />
+  if (status === 'locked') return <Passcode door={door} />
 
   const add = async (f: Omit<NewBook, 'shelf'>, shelf: ShelfName, photo?: Blob | null) => {
     const saved = await library.add({ ...f, shelf })
@@ -89,7 +91,7 @@ export function App() {
             ? <BookForm key={book.id} heading="Edit book details" backLabel="Back without saving" back={nav.back}
                 start={{ title: book.title, author: book.author, pages: book.pages, src: coverOf(book) }}
                 actions={(submit, busy) => <button type="button" className="big main" disabled={busy} onClick={() => submit((d) => saveEdit(book.id, d))}><Icon name="tick" />Save changes</button>} />
-            : <Shelf books={books} loading={status === 'loading'} />}
+            : <Shelf name={name} books={books} loading={status === 'loading'} />}
       {place.at === 'book' && book && <BookSheet book={book} say={say} />}
       {place.at === 'hold' && book && <HoldMenu book={book} say={say} />}
       {message ? <Toast message={message} />
