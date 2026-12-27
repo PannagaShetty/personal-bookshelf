@@ -4,5 +4,13 @@ import { registerSW } from 'virtual:pwa-register'
 import { App } from './App'
 import './styles.css'
 
-registerSW({ immediate: true })
+// A new version loads the next time the app is put away on the shelf, never in the middle of a form.
+registerSW({
+  immediate: true,
+  onNeedReload() {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && !location.hash) location.reload()
+    })
+  },
+})
 createRoot(document.getElementById('root')!).render(<App />)

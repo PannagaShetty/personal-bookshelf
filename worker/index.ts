@@ -176,7 +176,9 @@ function imageType(d: Uint8Array): string | null {
 app.put('/books/:id/cover', async (c) => {
   const id = c.req.param('id')
   if (Number(c.req.header('content-length') ?? 0) > MAX_COVER_BYTES) throw new InputError('That picture is too large.')
-  if (!(await find(c.env.DB, id))) return missing(c)
+  const book = await find(c.env.DB, id)
+  if (!book) return missing(c)
+  if (book.cover && c.req.query('auto')) return c.json(book)
   const data = new Uint8Array(await c.req.arrayBuffer())
   if (data.byteLength > MAX_COVER_BYTES) throw new InputError('That picture is too large.')
   const type = imageType(data)

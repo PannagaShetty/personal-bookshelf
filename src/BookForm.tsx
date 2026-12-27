@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { shrink } from './pictures'
 import { Cover, RoundButton, Wood } from './ui'
 
-export interface Details { title: string; author: string; pages: number | null; photo: Blob | null }
+export interface Details { id: string; title: string; author: string; pages: number | null; photo: Blob | null }
 interface Props {
   heading: string
   backLabel: string
@@ -13,6 +13,7 @@ interface Props {
 
 /** Shared by "Add by hand" and "Edit book details". */
 export function BookForm({ heading, backLabel, back, start, actions }: Props) {
+  const [id] = useState(() => crypto.randomUUID()) // the same on every retry, so a book is never added twice
   const [title, setTitle] = useState(start.title)
   const [author, setAuthor] = useState(start.author)
   const [pages, setPages] = useState(start.pages ? String(start.pages) : '')
@@ -33,7 +34,7 @@ export function BookForm({ heading, backLabel, back, start, actions }: Props) {
     if (busy) return
     if (!title.trim()) { setProblem('Give the book a title first.'); document.getElementById('title')?.focus(); return }
     setBusy(true)
-    await then({ title: title.trim(), author: author.trim(), pages: Number(pages) || null, photo: photo?.blob ?? null })
+    await then({ id, title: title.trim(), author: author.trim(), pages: Number(pages) || null, photo: photo?.blob ?? null })
     setBusy(false)
   }
   const src = photo?.url ?? start.src

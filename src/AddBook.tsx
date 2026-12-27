@@ -28,10 +28,10 @@ interface Props {
   books: Book[]
   search: Search
   setSearch: React.Dispatch<React.SetStateAction<Search>>
-  picked: Found | null
+  picked: (Found & { id: string }) | null
   pick: (f: Found) => void
   picking: boolean
-  add: (f: Found, shelf: Shelf) => Promise<void>
+  add: (f: Found & { id: string }, shelf: Shelf) => Promise<void>
 }
 
 export function AddBook({ books, search, setSearch, picked, pick, picking, add }: Props) {

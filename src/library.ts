@@ -41,7 +41,7 @@ class Library {
     } catch { /* nothing usable saved */ }
     this.publish(false)
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') for (const id of [...this.waiting.keys()]) void this.flush(id, true)
+      if (document.visibilityState === 'hidden') for (const id of [...this.waiting.keys()]) void this.flush(id)
       else if (this.status !== 'locked') void this.refresh()
     })
   }
@@ -108,14 +108,14 @@ class Library {
     this.publish(false)
   }
 
-  private async flush(id: string, leaving = false): Promise<void> {
+  private async flush(id: string): Promise<void> {
     clearTimeout(this.timers.get(id))
     const patch = this.waiting.get(id)
     if (!patch || this.sending.has(id)) return
     this.waiting.delete(id)
     this.sending.set(id, patch)
     try {
-      const book = await api.patch(id, patch, leaving)
+      const book = await api.patch(id, patch)
       this.sending.delete(id)
       this.changes++
       this.confirmed = this.confirmed.map((b) => (b.id === id ? book : b))
@@ -176,7 +176,8 @@ class Library {
       this.triedCovers.add(id)
       try {
         const picture = await fetchCover(coverId!)
-        const book = picture ? await api.setCover(id, picture) : await api.patch(id, { coverId: null })
+        if (this.confirmed.find((b) => b.id === id)?.cover) continue // the reader added a photo meanwhile
+        const book = picture ? await api.setCover(id, picture, true) : await api.patch(id, { coverId: null })
         if (!this.confirmed.some((b) => b.id === id)) continue
         this.changes++
         this.confirmed = this.confirmed.map((b) => (b.id === id ? book : b))

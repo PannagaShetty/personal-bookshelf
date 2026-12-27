@@ -118,6 +118,8 @@ describe('books', () => {
     expect(res.headers.get('content-type')).toBe('image/jpeg')
     expect(res.headers.get('cache-control')).toContain('immutable')
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(jpeg)
+    const auto = (await (await call('PUT', `/books/${b.id}/cover?auto=1`, new Uint8Array([0xff, 0xd8, 0xff, 9]))).json()) as Book
+    expect(auto.cover, 'an automatic cover never replaces one already there').toBe(saved.cover)
     expect((await call('PUT', `/books/${b.id}/cover`, new TextEncoder().encode('<svg onload=alert(1)>'))).status).toBe(400)
     const huge = new Uint8Array(1_000_001)
     huge.set([0xff, 0xd8, 0xff])

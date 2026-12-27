@@ -23,6 +23,7 @@ npm run dev
 You need a free Cloudflare account. Do this once:
 
 ```sh
+npm install
 npx wrangler login
 npx wrangler secret put PASSCODE   # choose the reader's passcode; say yes to creating the Worker
 npm run deploy
@@ -39,11 +40,19 @@ The first deploy creates the database, writes its ID into `wrangler.jsonc` (comm
 
 ## Back up the books
 
+Cloudflare keeps 7 days of history on the free plan, covers included. To go back to an earlier moment:
+
 ```sh
-npx wrangler d1 export DB --remote --output backup.sql
+npx wrangler d1 time-travel restore DB --timestamp "2027-01-31T18:00:00Z"
 ```
 
-Cloudflare also keeps 7 days of history on the free plan (`npx wrangler d1 time-travel`). Deleted books stay in the database for 30 days.
+For a copy of your own, export the books table:
+
+```sh
+npx wrangler d1 export DB --remote --table books --output books.sql
+```
+
+That leaves out the pictures, which are too large to load back this way. After loading it into a new database, run `UPDATE books SET cover = NULL` and the app downloads the Open Library covers again; the reader's own photos need adding again. Deleted books stay in the database for 30 days.
 
 ## How it's built
 

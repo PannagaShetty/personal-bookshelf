@@ -72,6 +72,7 @@ test.describe('on the shelf', () => {
     await expect(row(page, 'Wishlist').getByRole('button', { name: 'Open The Guide' })).toBeVisible()
     await page.getByRole('button', { name: 'Open The Guide' }).click()
     await page.getByRole('button', { name: 'Start Reading' }).click()
+    await page.waitForTimeout(700) // a tap right after Start counts as a double tap and is ignored
     await page.getByRole('button', { name: 'Finish Reading' }).click()
     await row(page, 'Read').getByRole('button', { name: 'Open The Guide' }).click()
     await page.getByRole('button', { name: 'Read Again' }).click()
@@ -156,6 +157,56 @@ test.describe('on the shelf', () => {
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     await page.getByLabel('Search for a book to add').fill('broken')
     await expect(page.getByText('Couldn’t search just now')).toBeVisible()
+  })
+
+  test('a double tap never finishes, closes or changes a book by accident', async ({ page }) => {
+    await addBook(page, 'narayan', 'The Guide', 'Add to Wishlist')
+    await seeShelf(page)
+    const box = (await page.getByRole('button', { name: 'Open The Guide' }).boundingBox())!
+    await page.mouse.dblclick(box.x + 30, box.y + 40, { delay: 40 })
+    await page.waitForTimeout(300)
+    await expect(page.getByRole('dialog')).toBeVisible()
+    const start = (await page.getByRole('button', { name: 'Start Reading' }).boundingBox())!
+    await page.mouse.dblclick(start.x + 60, start.y + 20, { delay: 40 })
+    await page.waitForTimeout(300)
+    await expect(page.getByRole('button', { name: 'Finish Reading' })).toBeVisible()
+    await page.getByRole('button', { name: 'Close' }).click()
+    await expect(row(page, 'Reading').getByRole('button', { name: 'Open The Guide' })).toBeVisible()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(row(page, 'Wishlist').getByRole('button', { name: 'Open The Guide' })).toBeVisible()
+  })
+
+  test('retrying after a lost reply adds the book once', async ({ page }) => {
+    await page.getByRole('button', { name: 'Add your first book' }).click()
+    await page.getByRole('button', { name: 'Add one by hand' }).click()
+    await page.getByLabel('Title', { exact: true }).fill('My diary')
+    await page.route('**/api/books', async (r) => { await r.fetch(); await r.abort() }, { times: 1 })
+    await page.getByRole('button', { name: 'Add to Wishlist' }).click()
+    await expect(page.getByText(/You’re offline/)).toBeVisible()
+    await page.getByRole('button', { name: 'Add to Wishlist' }).click()
+    await expect(row(page, 'Wishlist').getByRole('button')).toHaveCount(1)
+    await page.reload()
+    await expect(row(page, 'Wishlist').getByRole('button')).toHaveCount(1)
+  })
+
+  test('a photo added while a cover is still downloading is kept', async ({ page }) => {
+    let release = () => {}
+    const wait = new Promise<void>((ok) => { release = ok })
+    await page.route('https://covers.openlibrary.org/b/id/101-L*', async (r) => { await wait; await r.fallback() })
+    await addBook(page, 'narayan', 'The Guide', 'Add to Wishlist')
+    await seeShelf(page)
+    await hold(page, 'The Guide')
+    await page.getByRole('button', { name: 'Edit book details' }).click()
+    await page.locator('#photo').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png(300, 450, [200, 60, 40]) })
+    await expect(page.locator('.stand img')).toHaveAttribute('src', /^blob:/)
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    const cover = page.getByRole('button', { name: 'Open The Guide' }).locator('img')
+    await expect(cover).toHaveAttribute('src', /^\/api\//)
+    const mine = await cover.getAttribute('src')
+    release()
+    await page.waitForTimeout(800)
+    await page.reload()
+    await expect(cover).toHaveAttribute('src', mine!)
   })
 
   test('nothing is wider than the screen, and long titles fit', async ({ page }) => {

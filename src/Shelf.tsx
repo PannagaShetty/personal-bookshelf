@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { onShelf, SHELF_NAMES, SHELVES, type Book } from '../shared/books'
 import { library } from './library'
 import { nav } from './nav'
@@ -40,6 +40,8 @@ function BookOnShelf({ book }: { book: Book }) {
 export function Shelf({ books, loading }: { books: Book[]; loading: boolean }) {
   const [find, setFind] = useState('')
   const [finding, setFinding] = useState(false)
+  const box = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (finding) box.current?.focus() }, [finding])
   const empty = !loading && !books.length
   const stopFinding = () => { setFinding(false); setFind('') }
   return (
@@ -50,7 +52,7 @@ export function Shelf({ books, loading }: { books: Book[]; loading: boolean }) {
           <>
             <label className={`find ${finding ? 'open' : ''}`}>
               <Icon name="lens" />
-              <input id="find" type="search" aria-label="Find a book on your shelf" placeholder="Find a book" value={find} onChange={(e) => setFind(e.target.value)} ref={(el) => { if (finding) el?.focus() }} />
+              <input id="find" type="search" aria-label="Find a book on your shelf" placeholder="Find a book" value={find} onChange={(e) => setFind(e.target.value)} ref={box} />
             </label>
             <span className="phone-only">{finding ? <RoundButton icon="cross" label="Stop searching" onClick={stopFinding} /> : <RoundButton icon="lens" label="Find a book on your shelf" onClick={() => setFinding(true)} />}</span>
           </>

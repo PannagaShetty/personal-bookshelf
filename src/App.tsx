@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { SHELF_NAMES, type Shelf as ShelfName } from '../shared/books'
+import { SHELF_NAMES, type NewBook, type Shelf as ShelfName } from '../shared/books'
 import { AddBook, AddButtons, EMPTY_SEARCH, type Search } from './AddBook'
 import { BookForm, type Details } from './BookForm'
 import { BookSheet, HoldMenu } from './BookSheets'
@@ -18,7 +18,7 @@ export function App() {
   const place = usePlace()
   const [message, setMessage] = useState<Message | null>(null)
   const [search, setSearch] = useState<Search>(EMPTY_SEARCH)
-  const [picked, setPicked] = useState<Found | null>(null)
+  const [picked, setPicked] = useState<(Found & { id: string }) | null>(null)
   const [added, setAdded] = useState<string | null>(null)
   const say = useCallback((m: Message | null) => setMessage(m), [])
 
@@ -48,13 +48,13 @@ export function App() {
 
   if (status === 'locked') return <Passcode />
 
-  const add = async (f: Omit<Found, 'olKey'> & { olKey: string | null }, shelf: ShelfName, photo?: Blob | null) => {
-    const saved = await library.add({ id: crypto.randomUUID(), ...f, shelf })
+  const add = async (f: Omit<NewBook, 'shelf'>, shelf: ShelfName, photo?: Blob | null) => {
+    const saved = await library.add({ ...f, shelf })
     if (saved && photo) await library.setCover(saved.id, photo)
     if (saved) setAdded(saved.id)
     return saved
   }
-  const addFound = async (f: Found, shelf: ShelfName) => {
+  const addFound = async (f: Found & { id: string }, shelf: ShelfName) => {
     const saved = await add(f, shelf)
     if (!saved) return
     nav.back()
@@ -67,7 +67,7 @@ export function App() {
     })
   }
   const addByHand = async (d: Details, shelf: ShelfName) => {
-    const saved = await add({ olKey: null, title: d.title, author: d.author, pages: d.pages, year: null, coverId: null }, shelf, d.photo)
+    const saved = await add({ id: d.id, olKey: null, title: d.title, author: d.author, pages: d.pages, year: null, coverId: null }, shelf, d.photo)
     if (saved) nav.home()
   }
   const saveEdit = async (id: string, d: Details) => {
@@ -80,7 +80,7 @@ export function App() {
   return (
     <>
       {(place.at === 'add' || place.at === 'pick')
-        ? <AddBook books={books} search={search} setSearch={setSearch} picked={picked} pick={setPicked} picking={place.at === 'pick'} add={addFound} />
+        ? <AddBook books={books} search={search} setSearch={setSearch} picked={picked} pick={(f) => setPicked({ ...f, id: crypto.randomUUID() })} picking={place.at === 'pick'} add={addFound} />
         : place.at === 'hand'
           ? <BookForm heading="Add by hand" backLabel="Back to search" back={nav.back}
               start={{ title: search.state === 'done' && !search.found.length ? search.text.trim() : '', author: '', pages: null, src: null }}

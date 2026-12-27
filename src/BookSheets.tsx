@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { describe, MAX_PAGES, moves, pagesLeft, whereItWas, type Book, type Patch } from '../shared/books'
 import { library } from './library'
 import { nav } from './nav'
@@ -14,7 +14,12 @@ export const About = ({ title, author, line, src }: { title: string; author: str
   </div>
 )
 
+const SETTLE = 600
+
 export function BookSheet({ book, say }: { book: Book; say: Say }) {
+  const started = useRef<{ at: number; before: Patch } | null>(null)
+  /** Finish and Pause appear right where Start was, so the second half of a double tap is ignored. */
+  const settled = () => !started.current || Date.now() - started.current.at > SETTLE
   /** Moves the book off this shelf, closes the sheet and offers Undo. */
   const leave = (patch: Patch, text: string) => {
     const before = whereItWas(book)
@@ -22,9 +27,17 @@ export function BookSheet({ book, say }: { book: Book; say: Say }) {
     nav.back()
     say({ text, icon: 'tick', actions: [{ label: 'Undo', run: () => { library.change(book.id, before, true); say(null) } }] })
   }
-  const start = () => library.change(book.id, moves.start(Date.now()), true)
+  const start = () => {
+    started.current = { at: Date.now(), before: whereItWas(book) }
+    library.change(book.id, moves.start(Date.now()), true)
+  }
+  const close = () => {
+    nav.back()
+    const before = started.current?.before
+    if (before) say({ text: `Started ${book.title}`, icon: 'book', actions: [{ label: 'Undo', run: () => { library.change(book.id, before, true); say(null) } }] })
+  }
   return (
-    <Sheet label={book.shelf === 'reading' ? 'Reading tracker' : 'Book details'} onClose={nav.back}>
+    <Sheet label={book.shelf === 'reading' ? 'Reading tracker' : 'Book details'} onClose={close}>
       <About title={book.title} author={book.author} line={describe(book)} src={coverOf(book)} />
       {book.shelf === 'reading' && (
         <>
@@ -32,8 +45,8 @@ export function BookSheet({ book, say }: { book: Book; say: Say }) {
           <div className="pair">
             {book.paused
               ? <button type="button" className="big outline" onClick={() => library.change(book.id, { paused: false }, true)}><Icon name="play" />Resume Reading</button>
-              : <button type="button" className="big outline" onClick={() => { library.change(book.id, { paused: true }, true); nav.back() }}><Icon name="pause" />Pause Reading</button>}
-            <button type="button" className="big main" onClick={() => leave(moves.finish(Date.now()), `Finished ${book.title}`)}><Icon name="tick" />Finish Reading</button>
+              : <button type="button" className="big outline" onClick={() => { if (settled()) { library.change(book.id, { paused: true }, true); nav.back() } }}><Icon name="pause" />Pause Reading</button>}
+            <button type="button" className="big main" onClick={() => { if (settled()) leave(moves.finish(Date.now()), `Finished ${book.title}`) }}><Icon name="tick" />Finish Reading</button>
           </div>
         </>
       )}
@@ -44,7 +57,7 @@ export function BookSheet({ book, say }: { book: Book; say: Say }) {
         </div>
       )}
       {book.shelf === 'read' && <button type="button" className="big sun" onClick={start}><Icon name="again" />Read Again</button>}
-      <div className="shut"><RoundButton icon="cross" label="Close" onClick={nav.back} tone="clear" /></div>
+      <div className="shut"><RoundButton icon="cross" label="Close" onClick={close} tone="clear" /></div>
     </Sheet>
   )
 }

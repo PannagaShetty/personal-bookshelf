@@ -51,9 +51,11 @@ export function Cover({ src, title, author, height, className = '', lazy = false
 export function Sheet({ label, onClose, className = 'sheet', children }: { label: string; onClose: () => void; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const pressedOutside = useRef(false)
+  const openedAt = useRef(0)
   useEffect(() => {
     const el = ref.current!
     if (!el.open) el.showModal()
+    openedAt.current = Date.now()
     el.focus() // the sheet itself, so Enter can't press Delete by accident
     return () => el.close()
   }, [])
@@ -61,7 +63,7 @@ export function Sheet({ label, onClose, className = 'sheet', children }: { label
     <dialog
       ref={ref} className={className} aria-label={label} tabIndex={-1}
       onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); onClose() } }}
-      onPointerDown={(e) => { pressedOutside.current = e.target === e.currentTarget }}
+      onPointerDown={(e) => { pressedOutside.current = e.target === e.currentTarget && Date.now() - openedAt.current > 400 }}
       onClick={(e) => { if (e.target === e.currentTarget && pressedOutside.current) onClose() }}
     >
       <div className="inside">{children}</div>
