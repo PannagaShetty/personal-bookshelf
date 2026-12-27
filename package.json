@@ -2,6 +2,7 @@
   "name": "personal-bookshelf",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "npm run db:local && vite",

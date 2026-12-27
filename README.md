@@ -86,3 +86,7 @@ npm run test:e2e  # the whole app in real browsers (first run: npx playwright in
 ```
 
 Book data and covers come from Open Library; covers belong to their publishers.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Book covers and book data aren't part of it.
